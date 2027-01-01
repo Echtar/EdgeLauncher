@@ -1,4 +1,4 @@
-# EdgeLauncher 0.2.0
+# EdgeLauncher 0.3.0
 
 An original edge-swipe app launcher, written from scratch as a native tweak source for
 [jinsb](https://github.com/34306/jinsb). It is not a port of any existing tweak: no code, assets
@@ -20,8 +20,9 @@ any app from the screen edge, over any app — with its own implementation and a
   - **Drawer** — an icon grid; scroll down through every app alphabetically.
 - **Favourites** for faster launching: swipe a row in Classic, or long-press an icon in
   Dock/Drawer, to star or unstar. **Recents** are the last apps launched from here.
-- **Themes**: System / Dark / Light, accent colour (blue, purple, pink, orange, green — also
-  colours the indicator), panel opacity, corner radius, **small or fullscreen** panel,
+- **Themes**: System / Dark / Light, accent colour (blue, purple, pink, orange, green, black, white — also
+  colours the indicator), panel opacity, corner radius, **compact panel by default** (about 62% of screen height, centred on the indicator —
+  panel width, height and icon size are all adjustable in settings) or fullscreen,
   right- or left-handed edge, indicator width / opacity / vertical position.
 - **Shortcuts**: list shortcut names in settings (comma-separated) and they appear in the
   panel; tapping one runs it. Activator actions are not available — Activator doesn't exist in
