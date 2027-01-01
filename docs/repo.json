@@ -12,6 +12,16 @@
    "app": "com.apple.mobiletimer",
    "file": "packages/com.khaledfatah9.alarmcountdown-1.0.json",
    "sha256": "eac509bc71f6d6067fe92070c7a811a00bb8e6969dacce9656064e233f8e8330"
+  },
+  {
+   "id": "com.khaledfatah9.edgelauncherlite",
+   "name": "EdgeLauncher Lite",
+   "version": "1.0",
+   "author": "Khaled (@khaledfatah9)",
+   "description": "Edge-swipe app launcher for the original jinsb app: tap or swipe in from the edge, slide onto an app, release to launch. Minimal dock strip, background blur, no words. Made by Khaled (@khaledfatah9). Full native version: github.com/Echtar/EdgeLauncher",
+   "section": "SpringBoard",
+   "file": "packages/com.khaledfatah9.edgelauncherlite-1.0.json",
+   "sha256": "c03ce7d6ddac7fcb5af9c4e1fb06b0c9da11d2ff18793d6c78d1a2b0f2b19429"
   }
  ]
 }
