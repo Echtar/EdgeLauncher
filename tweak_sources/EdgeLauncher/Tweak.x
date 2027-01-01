@@ -1,4 +1,4 @@
-// EdgeLauncher 0.3.0 - an original edge-swipe app launcher, written from scratch for jinsb.
+// EdgeLauncher 0.4.0 - an original edge-swipe app launcher, written from scratch for jinsb.
 //
 // What it does: a slim indicator sits at the left or right edge of the screen, over any app.
 // Tap it, press it firmly, or swipe inward from it, and a panel slides in with your favourite
@@ -88,7 +88,7 @@ static int elPrefChoice(NSString *key, int fallback, int count) {
 }
 static BOOL elEnabled(void)        { return elPrefBool(@"enabled", YES); }
 static BOOL elSideIsLeft(void)     { return elPrefChoice(@"side", 0, 2) == 1; }        // 0 right, 1 left
-static int  elStyle(void)          { return elPrefChoice(@"style", 0, 3); }            // 0 list, 1 dock, 2 drawer
+static int  elStyle(void)          { return elPrefChoice(@"style", 1, 3); }            // 0 classic, 1 dock (default), 2 drawer
 static double elIndicatorWidth(void) {
     double w = elPrefDouble(@"indicatorWidth", 12);
     return w < 4 ? 12 : MIN(w, 32);
@@ -491,12 +491,14 @@ static void elRefreshPanel(void);
 - (void)el_configureWithApp:(ELApp *)app dock:(BOOL)dock {
     CGFloat w = self.bounds.size.width;
     CGFloat iconSize = elIconSize() + (dock ? 4 : 0);
-    self.iconView.frame = CGRectMake((w - iconSize) / 2, 4, iconSize, iconSize);
+    CGFloat iconY = dock ? (self.bounds.size.height - iconSize) / 2 : 4;
+    self.iconView.frame = CGRectMake((w - iconSize) / 2, iconY, iconSize, iconSize);
     self.iconView.image = app.shortcutName
         ? [UIImage systemImageNamed:@"bolt.circle.fill"] : elIconForApp(app);
     self.iconView.tintColor = elAccentColor();
     self.nameLabel.frame = CGRectMake(2, 4 + iconSize + 3, w - 4, 28);
     self.nameLabel.text = app.name;
+    self.nameLabel.hidden = dock;   // dock is icons only, like a floating strip
     self.starLabel.frame = CGRectMake(w - 20, 0, 18, 18);
     self.starLabel.hidden = !elIsFavorite(app.bundleID);
 }
@@ -635,10 +637,14 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
     [self.styleButton setTitleColor:elAccentColor() forState:UIControlStateNormal];
     self.blur.frame = CGRectMake(0, 0, size.width, size.height);
     BOOL dock = style == 1;
+    self.blur.hidden = dock;
+    self.backgroundColor = dock ? elAccentColor() : [UIColor clearColor];
+    if (dock) self.layer.cornerRadius = MIN(elCornerRadius(), 20);
     self.titleLabel.hidden = dock;
     self.styleControl.hidden = dock;
-    self.styleButton.hidden = !dock;
-    CGFloat headerHeight = dock ? 44 : 84;
+    self.styleButton.hidden = YES;
+    self.closeButton.hidden = dock;
+    CGFloat headerHeight = dock ? 8 : 84;
     self.table.rowHeight = elIconSize() + 10;
     self.titleLabel.frame = CGRectMake(18, 14, size.width - 70, 26);
     self.closeButton.frame = CGRectMake(size.width - 46, 12, 30, 30);
@@ -654,7 +660,7 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
     UICollectionViewFlowLayout *layout =
         (UICollectionViewFlowLayout *)self.collection.collectionViewLayout;
     if (dock) {
-        layout.itemSize = CGSizeMake(size.width - 20, elIconSize() + 42);
+        layout.itemSize = CGSizeMake(size.width - 16, elIconSize() + 16);
         layout.scrollDirection = UICollectionViewScrollDirectionVertical;
     } else {
         CGFloat columns = 4;
@@ -774,7 +780,12 @@ static CGSize elPanelSize(CGSize screen, int style) {
                           : CGSizeMake(screen.width, screen.height);
     }
     CGFloat height = screen.height * elPanelHeightPct();
-    if (style == 1) return CGSizeMake(elIconSize() + 48, height);
+    if (style == 1) {
+        NSUInteger count = 0;
+        for (NSDictionary *section in elSections(1)) count += [section[@"apps"] count];
+        CGFloat fit = count * (elIconSize() + 22) + 16;
+        return CGSizeMake(elIconSize() + 28, MIN(MAX(fit, elIconSize() + 40), height));
+    }
     CGFloat width = MIN(elPanelWidth(), screen.width - 24);
     return CGSizeMake(width, height);
 }
@@ -910,7 +921,7 @@ static void elShowPanel(void) {
              usingSpringWithDamping:0.88
               initialSpringVelocity:0
                             options:0
-                         animations:^{ panel.frame = shown; elDimView.alpha = 0.28; }
+                         animations:^{ panel.frame = shown; elDimView.alpha = elCurrentStyle() == 1 ? 0.10 : 0.28; }
                          completion:nil];
         NSLog(@"[EdgeLauncher] panel open: style %d, screen %.0fx%.0f, orientation %ld, %lu sections",
               elCurrentStyle(), elScreenSize.width, elScreenSize.height, elScreenOrientation,
