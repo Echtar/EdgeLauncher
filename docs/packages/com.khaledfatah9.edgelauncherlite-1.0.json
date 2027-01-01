@@ -1,0 +1,106 @@
+{
+ "id": "com.khaledfatah9.edgelauncherlite",
+ "name": "EdgeLauncher Lite",
+ "version": "1.0",
+ "author": "Khaled (@khaledfatah9)",
+ "description": "Edge-swipe app launcher for the original jinsb app: tap or swipe in from the edge, slide onto an app, release to launch. Minimal dock strip, background blur, no words. Made by Khaled (@khaledfatah9). Full native version: github.com/Echtar/EdgeLauncher",
+ "section": "SpringBoard",
+ "prefs": [
+  {
+   "key": "side",
+   "title": "Edge",
+   "kind": "choice",
+   "default": "Right",
+   "options": [
+    "Right",
+    "Left"
+   ]
+  },
+  {
+   "key": "accent",
+   "title": "Accent colour",
+   "kind": "choice",
+   "default": "Black",
+   "options": [
+    "Black",
+    "Orange",
+    "Blue",
+    "Purple",
+    "Pink",
+    "Green",
+    "White"
+   ]
+  },
+  {
+   "key": "iconSize",
+   "title": "Icon size",
+   "kind": "slider",
+   "default": 54,
+   "min": 36,
+   "max": 64,
+   "step": 2
+  },
+  {
+   "key": "iconSpacing",
+   "title": "Icon spacing",
+   "kind": "slider",
+   "default": 14,
+   "min": 4,
+   "max": 40,
+   "step": 2
+  },
+  {
+   "key": "edgeWidth",
+   "title": "Edge width (pt)",
+   "kind": "slider",
+   "default": 15,
+   "min": 6,
+   "max": 30,
+   "step": 1
+  },
+  {
+   "key": "edgeHeight",
+   "title": "Edge height (% of screen)",
+   "kind": "slider",
+   "default": 36,
+   "min": 8,
+   "max": 80,
+   "step": 2
+  },
+  {
+   "key": "edgePosition",
+   "title": "Edge position (% down screen)",
+   "kind": "slider",
+   "default": 45,
+   "min": 10,
+   "max": 90,
+   "step": 1
+  },
+  {
+   "key": "edgeOpacity",
+   "title": "Edge opacity (%)",
+   "kind": "slider",
+   "default": 100,
+   "min": 10,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "blur",
+   "title": "Background blur",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "favorites",
+   "title": "Favourite apps (bundle ids, comma separated)",
+   "kind": "text",
+   "default": "net.whatsapp.WhatsApp, com.atebits.Tweetie2, ph.telegra.Telegraph, com.facebook.Facebook, com.apple.mobilesafari, com.apple.MobileSMS"
+  },
+  {
+   "kind": "note",
+   "title": "Tap the edge or swipe in, slide onto an app, release to launch. Release anywhere else to close."
+  }
+ ],
+ "script": "// EdgeLauncher Lite - made by Khaled (@khaledfatah9).\n// JavaScript source version for the original jinsb app: add Khaled's source,\n// switch it on, Inject. Tap or swipe in from the edge, slide onto an app,\n// release to launch; release anywhere else and the panel closes.\n// Full native version: https://github.com/Echtar/EdgeLauncher\n\nlet enabled = true;\nlet win = null, pill = null, blurView = null, panel = null;\nlet iconViews = [];        // {view, bundleId, rect}\nlet panelOpen = false;\nlet tracking = false, startX = 0, openedBySwipe = false, highlighted = null;\nlet screenW = device.width, screenH = device.height;\n\nfunction accentColor() {\n  const c = cls(\"UIColor\");\n  switch (String(pref(\"accent\") || \"Black\")) {\n    case \"Orange\": return c.systemOrangeColor();\n    case \"Blue\": return c.systemBlueColor();\n    case \"Purple\": return c.systemPurpleColor();\n    case \"Pink\": return c.systemPinkColor();\n    case \"Green\": return c.systemGreenColor();\n    case \"White\": return c.whiteColor();\n    default: return c.blackColor();\n  }\n}\nfunction rightSide() { return String(pref(\"side\") || \"Right\") !== \"Left\"; }\nfunction favorites() {\n  return String(pref(\"favorites\") || \"\").split(\",\").map(s => s.trim()).filter(Boolean).slice(0, 10);\n}\nfunction appIcon(bundleId) {\n  try {\n    return cls(\"UIImage\").call(\"_applicationIconImageForBundleIdentifier:format:scale:\",\n                              bundleId, 2, device.scale || 3);\n  } catch (e) { return null; }\n}\nfunction launch(bundleId) {\n  try {\n    const ok = cls(\"UIApplication\").sharedApplication()\n      .call(\"launchApplicationWithIdentifier:suspended:\", bundleId, false);\n    log(\"EdgeLauncherLite launch \" + bundleId + \": \" + (ok ? \"ok\" : \"refused\"));\n  } catch (e) { log(\"EdgeLauncherLite launch failed\", bundleId, String(e)); }\n}\nfunction makeView(className, frame) {\n  const v = cls(className).alloc().initWithFrame_(frame);\n  return v;\n}\nfunction ensureWindow() {\n  if (win) return true;\n  try {\n    const screen = cls(\"UIScreen\").mainScreen();\n    const b = screen.bounds();\n    screenW = b[2]; screenH = b[3];\n    win = makeView(\"UIWindow\", [0, 0, screenW, screenH]);\n    win.setWindowLevel_(1100);\n    win.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    const vc = cls(\"UIViewController\").alloc().init();\n    win.setRootViewController_(vc);\n    // Full-screen blur behind the panel.\n    const effect = cls(\"UIBlurEffect\").effectWithStyle_(8);   // system thin material dark-ish\n    blurView = cls(\"UIVisualEffectView\").alloc().initWithEffect_(effect);\n    blurView.setFrame_([0, 0, screenW, screenH]);\n    blurView.setAlpha_(0);\n    blurView.setUserInteractionEnabled_(false);\n    vc.view().addSubview_(blurView);\n    // Dock strip panel.\n    panel = makeView(\"UIView\", [0, 0, 80, 200]);\n    panel.setBackgroundColor_(accentColor());\n    panel.layer().setCornerRadius_(20);\n    panel.layer().setMasksToBounds_(true);\n    panel.setAlpha_(0);\n    panel.setUserInteractionEnabled_(false);\n    vc.view().addSubview_(panel);\n    // Edge pill.\n    pill = makeView(\"UIView\", [0, 0, 15, 200]);\n    pill.setBackgroundColor_(accentColor());\n    pill.layer().setCornerRadius_(7);\n    pill.setUserInteractionEnabled_(false);\n    vc.view().addSubview_(pill);\n    win.setHidden_(false);\n    whenGone(win, \"setHidden:\", 1);\n    layout(false);\n    log(\"EdgeLauncherLite window ready \" + screenW + \"x\" + screenH);\n    return true;\n  } catch (e) {\n    log(\"EdgeLauncherLite window failed:\", String(e));\n    win = null;\n    return false;\n  }\n}\nfunction layout(open) {\n  if (!win) return;\n  const ew = Number(pref(\"edgeWidth\") || 15);\n  const eh = screenH * Number(pref(\"edgeHeight\") || 36) / 100;\n  const cy = screenH * Number(pref(\"edgePosition\") || 45) / 100;\n  const px = rightSide() ? screenW - ew : 0;\n  pill.setFrame_([px, cy - eh / 2, ew, eh]);\n  pill.setBackgroundColor_(accentColor());\n  pill.setAlpha_(open ? 0 : Number(pref(\"edgeOpacity\") || 100) / 100);\n  // Panel sized to fit its icons, centred on the edge position.\n  const size = Number(pref(\"iconSize\") || 54);\n  const spacing = Number(pref(\"iconSpacing\") || 14);\n  const favs = favorites();\n  const pw = size + 28;\n  const ph = favs.length * size + (favs.length + 1) * spacing;\n  const panelX = rightSide() ? screenW - pw - 10 : 10;\n  const panelY = Math.max(40, Math.min(screenH - ph - 40, cy - ph / 2));\n  panel.setFrame_([panelX, panelY, pw, ph]);\n  panel.setBackgroundColor_(accentColor());\n  panel.setAlpha_(open ? 1 : 0);\n  blurView.setAlpha_(open && pref(\"blur\") ? 1 : 0);\n  // (Re)build icons.\n  for (const item of iconViews) { try { item.view.removeFromSuperview(); } catch (e) {} }\n  iconViews = [];\n  favs.forEach((bundleId, i) => {\n    const y = spacing + i * (size + spacing);\n    const iv = makeView(\"UIImageView\", [14, y, size, size]);\n    const img = appIcon(bundleId);\n    if (img) iv.setImage_(img);\n    iv.setContentMode_(1);                       // scale aspect fit\n    iv.layer().setCornerRadius_(size * 0.22);\n    iv.layer().setMasksToBounds_(true);\n    iv.setUserInteractionEnabled_(false);\n    panel.addSubview_(iv);\n    iconViews.push({ view: iv, bundleId,\n                     rect: [panelX + 14, panelY + y, size, size] });\n  });\n  // The window only takes touches where the pill/panel is: shrink it when closed.\n  if (open) {\n    win.setFrame_([0, 0, screenW, screenH]);\n  } else {\n    win.setFrame_([px, cy - eh / 2, ew, eh]);\n    // Shift subviews so they stay in place inside the small window.\n    pill.setFrame_([0, 0, ew, eh]);\n  }\n}\nfunction setOpen(open) {\n  panelOpen = open;\n  highlighted = null;\n  if (!open) layout(false);\n  else layout(true);\n}\nfunction iconAt(x, y) {\n  for (const item of iconViews) {\n    const r = item.rect, pad = 8;\n    if (x >= r[0] - pad && x <= r[0] + r[2] + pad &&\n        y >= r[1] - pad && y <= r[1] + r[3] + pad) return item;\n  }\n  return null;\n}\nfunction setHighlight(item) {\n  if (highlighted === item) return;\n  if (highlighted) { try { highlighted.view.setAlpha_(1); } catch (e) {} }\n  highlighted = item;\n  if (item) {\n    try { item.view.setAlpha_(0.65); } catch (e) {}\n    try { cls(\"UIImpactFeedbackGenerator\").alloc().initWithStyle_(1).impactOccurred(); } catch (e) {}\n  }\n}\n// All touch handling in one hook on our own window.\nhook(\"UIWindow\", \"sendEvent:\", (self, orig, event) => {\n  try {\n    if (!enabled || !win || String(self) !== String(win)) { orig(event); return; }\n    const touches = event.allTouches();\n    const touch = touches && touches.anyObject();\n    if (!touch) { orig(event); return; }\n    const phase = touch.phase();                 // 0 began, 1 moved, 2 stationary, 3 ended, 4 cancelled\n    const loc = touch.locationInView_(null);     // screen coordinates\n    const x = loc[0], y = loc[1];\n    if (phase === 0) {\n      tracking = true; openedBySwipe = false; startX = x;\n      if (!panelOpen) {\n        // Touch began on the pill: open on swipe-in or on release (tap).\n      }\n    } else if (phase === 1 && tracking) {\n      const inward = rightSide() ? (startX - x) : (x - startX);\n      if (!panelOpen && inward > 12) { openedBySwipe = true; setOpen(true); }\n      if (panelOpen) setHighlight(iconAt(x, y));\n    } else if ((phase === 3 || phase === 4) && tracking) {\n      tracking = false;\n      if (!panelOpen) {\n        setOpen(true);                           // tap on the pill\n      } else if (highlighted) {\n        const id = highlighted.bundleId;\n        setOpen(false);\n        launch(id);\n      } else if (openedBySwipe || phase === 3) {\n        setOpen(false);                          // released anywhere else: close\n      }\n    }\n  } catch (e) {\n    log(\"EdgeLauncherLite touch error:\", String(e));\n    orig(event);\n  }\n});\nfunction apply() {\n  if (!enabled) {\n    if (win) { try { win.setHidden_(true); } catch (e) {} }\n    return;\n  }\n  if (ensureWindow()) {\n    try { win.setHidden_(false); } catch (e) {}\n    layout(panelOpen);\n  }\n}\napply();\nevery(5, () => { if (enabled && !panelOpen) apply(); });   // rotation / display changes\nonPrefs(apply);\nonSwitch(on => { enabled = on; panelOpen = false; apply(); });\nlog(\"EdgeLauncherLite loaded (made by Khaled @khaledfatah9)\");\n"
+}
