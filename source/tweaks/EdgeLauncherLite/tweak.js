@@ -24,6 +24,17 @@ function accentColor() {
     default: return c.blackColor();
   }
 }
+function outlineColor() {
+  const c = cls("UIColor");
+  switch (String(pref("edgeOutline") || "White")) {
+    case "Yellow": return c.systemYellowColor();
+    case "Red": return c.systemRedColor();
+    case "Green": return c.systemGreenColor();
+    case "Blue": return c.systemBlueColor();
+    case "None": return null;
+    default: return c.whiteColor();
+  }
+}
 function rightSide() { return String(pref("side") || "Right") !== "Left"; }
 function favorites() {
   return String(pref("favorites") || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 10);
@@ -105,6 +116,19 @@ function layout(open) {
   pill.setFrame_(pillRect);
   pill.setBackgroundColor_(accentColor());
   pill.setAlpha_(open ? 0 : Number(pref("edgeOpacity") || 100) / 100);
+  const oc = outlineColor();
+  if (oc) {
+    pill.layer().setBorderWidth_(2);
+    pill.layer().setBorderColor_(oc.CGColor());
+    pill.layer().setShadowColor_(oc.CGColor());
+    pill.layer().setShadowOpacity_(0.9);
+    pill.layer().setShadowRadius_(6);
+    pill.layer().setShadowOffset_([0, 0]);
+    pill.layer().setMasksToBounds_(false);
+  } else {
+    pill.layer().setBorderWidth_(0);
+    pill.layer().setShadowOpacity_(0);
+  }
   // Panel sized to fit its icons, centred on the edge position.
   const size = Number(pref("iconSize") || 54);
   const spacing = Number(pref("iconSpacing") || 14);
