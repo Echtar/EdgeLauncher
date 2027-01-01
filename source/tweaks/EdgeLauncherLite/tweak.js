@@ -121,8 +121,9 @@ function layout(open) {
     pill.layer().setBorderWidth_(2);
     pill.layer().setBorderColor_(oc.CGColor());
     pill.layer().setShadowColor_(oc.CGColor());
-    pill.layer().setShadowOpacity_(0.9);
-    pill.layer().setShadowRadius_(6);
+    const glow = Number(pref("glowAmount") == null ? 60 : pref("glowAmount")) / 100;
+    pill.layer().setShadowOpacity_(glow * 0.95);
+    pill.layer().setShadowRadius_(glow * 12);
     pill.layer().setShadowOffset_([0, 0]);
     pill.layer().setMasksToBounds_(false);
   } else {
