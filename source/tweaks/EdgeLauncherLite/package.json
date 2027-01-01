@@ -1,0 +1,21 @@
+{
+  "id": "com.khaledfatah9.edgelauncherlite",
+  "name": "EdgeLauncher Lite",
+  "version": "1.0",
+  "author": "Khaled (@khaledfatah9)",
+  "section": "SpringBoard",
+  "description": "Edge-swipe app launcher for the original jinsb app: tap or swipe in from the edge, slide onto an app, release to launch. Minimal dock strip, background blur, no words. Made by Khaled (@khaledfatah9). Full native version: github.com/Echtar/EdgeLauncher",
+  "prefs": [
+    { "key": "side", "title": "Edge", "kind": "choice", "default": "Right", "options": ["Right", "Left"] },
+    { "key": "accent", "title": "Accent colour", "kind": "choice", "default": "Black", "options": ["Black", "Orange", "Blue", "Purple", "Pink", "Green", "White"] },
+    { "key": "iconSize", "title": "Icon size", "kind": "slider", "default": 54, "min": 36, "max": 64, "step": 2 },
+    { "key": "iconSpacing", "title": "Icon spacing", "kind": "slider", "default": 14, "min": 4, "max": 40, "step": 2 },
+    { "key": "edgeWidth", "title": "Edge width (pt)", "kind": "slider", "default": 15, "min": 6, "max": 30, "step": 1 },
+    { "key": "edgeHeight", "title": "Edge height (% of screen)", "kind": "slider", "default": 36, "min": 8, "max": 80, "step": 2 },
+    { "key": "edgePosition", "title": "Edge position (% down screen)", "kind": "slider", "default": 45, "min": 10, "max": 90, "step": 1 },
+    { "key": "edgeOpacity", "title": "Edge opacity (%)", "kind": "slider", "default": 100, "min": 10, "max": 100, "step": 5 },
+    { "key": "blur", "title": "Background blur", "kind": "switch", "default": true },
+    { "key": "favorites", "title": "Favourite apps (bundle ids, comma separated)", "kind": "text", "default": "net.whatsapp.WhatsApp, com.atebits.Tweetie2, ph.telegra.Telegraph, com.facebook.Facebook, com.apple.mobilesafari, com.apple.MobileSMS" },
+    { "kind": "note", "title": "Tap the edge or swipe in, slide onto an app, release to launch. Release anywhere else to close." }
+  ]
+}
