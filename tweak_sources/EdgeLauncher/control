@@ -1,0 +1,9 @@
+Package: com.example.edgelauncher
+Name: EdgeLauncher
+Version: 0.2.0
+Architecture: iphoneos-arm64
+Description: Original edge-swipe app launcher: tap or swipe from the screen edge for favourites, recents and all apps
+Maintainer: You
+Author: You
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 15.0)
