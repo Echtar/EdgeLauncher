@@ -1,25 +1,131 @@
 {
   "id": "com.khaledfatah9.lockstyle",
   "name": "LockStyle",
-  "version": "1.0",
+  "version": "1.1",
   "author": "Khaled (@khaledfatah9)",
   "description": "Minimal lock screen clock like the reference: thin left-aligned time, weather line above, date line below. Adjust font, size, position, colour and widgets. Made by Khaled (@khaledfatah9).",
   "section": "SpringBoard",
   "prefs": [
-    {"key":"font","title":"Clock font","kind":"choice","default":"Thin","options":["Thin","Light","Regular","Rounded","Serif","Bold"]},
-    {"key":"clockSize","title":"Clock size","kind":"slider","default":64,"min":32,"max":110,"step":2},
-    {"key":"posX","title":"Clock position X (%)","kind":"slider","default":8,"min":0,"max":80,"step":1},
-    {"key":"posY","title":"Clock position Y (%)","kind":"slider","default":14,"min":4,"max":70,"step":1},
-    {"key":"align","title":"Alignment","kind":"choice","default":"Left","options":["Left","Center","Right"]},
-    {"key":"color","title":"Text colour","kind":"choice","default":"White","options":["White","Black","Yellow","Orange","Pink","Blue","Green"]},
-    {"key":"hour24","title":"24-hour clock","kind":"switch","default":true},
-    {"key":"showSeconds","title":"Show seconds","kind":"switch","default":false},
-    {"key":"showWeather","title":"Weather widget (above clock)","kind":"switch","default":true},
-    {"key":"weatherText","title":"Weather text","kind":"text","default":"☁️ 4°"},
-    {"key":"showDate","title":"Date line (below clock)","kind":"switch","default":true},
-    {"key":"customText","title":"Custom line (below date, empty = off)","kind":"text","default":""},
-    {"key":"showBattery","title":"Battery widget","kind":"switch","default":false},
-    {"key":"hideStock","title":"Hide stock clock/date","kind":"switch","default":true},
-    {"key":"shadow","title":"Text shadow","kind":"switch","default":true}
+    {
+      "key": "font",
+      "title": "Clock font",
+      "kind": "choice",
+      "default": "Thin",
+      "options": [
+        "Thin",
+        "Light",
+        "Regular",
+        "Rounded",
+        "Serif",
+        "Bold"
+      ]
+    },
+    {
+      "key": "clockSize",
+      "title": "Clock size",
+      "kind": "slider",
+      "default": 64,
+      "min": 32,
+      "max": 110,
+      "step": 2
+    },
+    {
+      "key": "posX",
+      "title": "Clock position X (%)",
+      "kind": "slider",
+      "default": 8,
+      "min": 0,
+      "max": 80,
+      "step": 1
+    },
+    {
+      "key": "posY",
+      "title": "Clock position Y (%)",
+      "kind": "slider",
+      "default": 14,
+      "min": 4,
+      "max": 70,
+      "step": 1
+    },
+    {
+      "key": "align",
+      "title": "Alignment",
+      "kind": "choice",
+      "default": "Left",
+      "options": [
+        "Left",
+        "Center",
+        "Right"
+      ]
+    },
+    {
+      "key": "color",
+      "title": "Text colour",
+      "kind": "choice",
+      "default": "White",
+      "options": [
+        "White",
+        "Black",
+        "Yellow",
+        "Orange",
+        "Pink",
+        "Blue",
+        "Green"
+      ]
+    },
+    {
+      "key": "hour24",
+      "title": "24-hour clock",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "showSeconds",
+      "title": "Show seconds",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "showWeather",
+      "title": "Weather widget (above clock)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "weatherText",
+      "title": "Weather text",
+      "kind": "text",
+      "default": "☁️ 4°"
+    },
+    {
+      "key": "showDate",
+      "title": "Date line (below clock)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "customText",
+      "title": "Custom line (below date, empty = off)",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "showBattery",
+      "title": "Battery widget",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideStock",
+      "title": "Hide stock clock/date",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "shadow",
+      "title": "Text shadow",
+      "kind": "switch",
+      "default": true
+    }
   ]
 }
