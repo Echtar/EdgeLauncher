@@ -93,6 +93,11 @@ static double elIndicatorWidth(void) {
     double w = elPrefDouble(@"indicatorWidth", 12);
     return w < 4 ? 12 : MIN(w, 32);
 }
+static double elIndicatorHeight(void) {   // length of the edge pill, % of screen height
+    double h = elPrefDouble(@"indicatorHeight", 36);
+    return (h < 8 || h > 90 ? 36 : h) / 100.0;
+}
+static BOOL elReleaseToClose(void) { return elPrefBool(@"releaseToClose", YES); }
 static double elIndicatorOpacity(void) {
     double o = elPrefDouble(@"indicatorOpacity", 55);
     return (o < 5 ? 55 : MIN(o, 100)) / 100.0;
@@ -1142,12 +1147,15 @@ static ELIndicatorView *elIndicatorView;
             ELApp *tracked = elTrackingApp;
             elTrackingApp = nil;
             elKeepIndicatorForPan = NO;
-            if (elPanelOpen && inwardVelocity > 900) {
+            if (elPanelOpen && tracked) {
+                elLaunchApp(tracked);       // released on an app: launch it
+            } else if (elPanelOpen && elPanOpenedPanel && elReleaseToClose()) {
+                elTrackFinger(CGPointMake(-100, -100));
+                elClosePanel();             // released anywhere else: close directly
+            } else if (elPanelOpen && inwardVelocity > 900) {
                 // Flicked open: stay open, clear the highlight.
                 elTrackFinger(CGPointMake(-100, -100));
                 elIndicatorWindow.hidden = YES;
-            } else if (elPanelOpen && tracked) {
-                elLaunchApp(tracked);       // released on an app: launch it
             } else if (elPanelOpen) {
                 elIndicatorWindow.hidden = YES;
             }
@@ -1162,9 +1170,10 @@ static ELIndicatorView *elIndicatorView;
 static ELIndicatorTarget *elIndicatorTarget;
 
 static NSString *elIndicatorSignature(UIWindowScene *scene, CGSize size, long orientation) {
-    return [NSString stringWithFormat:@"%@ %.0fx%.0f %ld %d %.0f %.0f %.0f %d",
+    return [NSString stringWithFormat:@"%@ %.0fx%.0f %ld %d %.0f %.0f %.0f %.0f %d",
             scene, size.width, size.height, orientation, elSideIsLeft() ? 1 : 0,
             elIndicatorWidth(), elIndicatorOpacity() * 100, elIndicatorPosition() * 100,
+            elIndicatorHeight() * 100,
             elAccent()];
 }
 static NSString *elPlacedSignature;
@@ -1223,7 +1232,7 @@ static void elPlaceIndicator(void) {
         }
         if (elIndicatorWindow.windowScene != scene) elIndicatorWindow.windowScene = scene;
         CGFloat touchWidth = MAX(elIndicatorWidth(), 18);
-        CGFloat height = round(screen.height * 0.36);
+        CGFloat height = round(screen.height * elIndicatorHeight());
         CGFloat centreY = screen.height * elIndicatorPosition();
         CGRect interfaceRect = CGRectMake(elSideIsLeft() ? 0 : screen.width - touchWidth,
                                           centreY - height / 2, touchWidth, height);
