@@ -123,6 +123,17 @@ static double elPanelOpacity(void) {
     double o = elPrefDouble(@"panelOpacity", 100);
     return (o < 40 ? 100 : MIN(o, 100)) / 100.0;
 }
+static BOOL elShowAppNames(void)   { return elPrefBool(@"showAppNames", NO); }
+static BOOL elShowStarBadges(void) { return elPrefBool(@"showStarBadges", NO); }
+static int  elIconShape(void)      { return elPrefChoice(@"iconShape", 0, 3); }      // rounded, square, circle
+static int  elIconBackground(void) { return elPrefChoice(@"iconBackground", 0, 4); } // none, white, black, accent
+static double elIconSpacing(void) {
+    double v = elPrefDouble(@"iconSpacing", 16);
+    return v < 4 ? 16 : MIN(v, 40);
+}
+static CGFloat elIconCorner(CGFloat size) {
+    return elIconShape() == 1 ? 2 : elIconShape() == 2 ? size / 2 : size * 0.24;
+}
 static BOOL elBackgroundBlur(void) { return elPrefBool(@"backgroundBlur", YES); }
 static double elBlurAmount(void) {          // 0-1, how strong the blur looks
     double b = elPrefDouble(@"blurAmount", 70);
@@ -477,6 +488,7 @@ static void elLaunchApp(ELApp *app);
 static void elRefreshPanel(void);
 
 @interface ELAppCell : UICollectionViewCell
+@property (nonatomic, strong) UIView *backdropView;
 @property (nonatomic, strong) UIImageView *iconView;
 @property (nonatomic, strong) UILabel *nameLabel;
 @property (nonatomic, strong) UILabel *starLabel;
@@ -484,6 +496,13 @@ static void elRefreshPanel(void);
 @implementation ELAppCell
 - (instancetype)initWithFrame:(CGRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
+    self.backdropView = [[UIView alloc] initWithFrame:CGRectZero];
+    self.backdropView.layer.cornerCurve = kCACornerCurveContinuous;
+    self.backdropView.layer.shadowColor = [UIColor blackColor].CGColor;
+    self.backdropView.layer.shadowOpacity = 0.18;
+    self.backdropView.layer.shadowRadius = 6;
+    self.backdropView.layer.shadowOffset = CGSizeMake(0, 2);
+    [self.contentView addSubview:self.backdropView];
     self.iconView = [[UIImageView alloc] initWithFrame:CGRectZero];
     self.iconView.contentMode = UIViewContentModeScaleAspectFit;
     self.iconView.layer.cornerRadius = 12;
@@ -506,16 +525,24 @@ static void elRefreshPanel(void);
 - (void)el_configureWithApp:(ELApp *)app dock:(BOOL)dock {
     CGFloat w = self.bounds.size.width;
     CGFloat iconSize = elIconSize() + (dock ? 4 : 0);
-    CGFloat iconY = dock ? (self.bounds.size.height - iconSize) / 2 : 4;
+    BOOL names = elShowAppNames();
+    CGFloat iconY = names ? 4 : (self.bounds.size.height - iconSize) / 2;
     self.iconView.frame = CGRectMake((w - iconSize) / 2, iconY, iconSize, iconSize);
+    self.iconView.layer.cornerRadius = elIconCorner(iconSize);
+    int bg = elIconBackground();
+    self.backdropView.hidden = bg == 0;
+    self.backdropView.frame = CGRectInset(self.iconView.frame, -6, -6);
+    self.backdropView.layer.cornerRadius = elIconCorner(iconSize) + 6;
+    self.backdropView.backgroundColor = bg == 1 ? [UIColor whiteColor]
+        : bg == 2 ? [UIColor blackColor] : elAccentColor();
     self.iconView.image = app.shortcutName
         ? [UIImage systemImageNamed:@"bolt.circle.fill"] : elIconForApp(app);
     self.iconView.tintColor = elAccentColor();
     self.nameLabel.frame = CGRectMake(2, 4 + iconSize + 3, w - 4, 28);
     self.nameLabel.text = app.name;
-    self.nameLabel.hidden = dock;   // dock is icons only, like a floating strip
+    self.nameLabel.hidden = !elShowAppNames();   // minimal: no words unless asked
     self.starLabel.frame = CGRectMake(w - 20, 0, 18, 18);
-    self.starLabel.hidden = dock || !elIsFavorite(app.bundleID);
+    self.starLabel.hidden = !elShowStarBadges() || !elIsFavorite(app.bundleID);
 }
 @end
 
@@ -655,12 +682,16 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
     self.blur.hidden = dock;
     self.backgroundColor = dock ? elAccentColor() : [UIColor clearColor];
     if (dock) self.layer.cornerRadius = MIN(elCornerRadius(), 20);
-    self.titleLabel.hidden = dock;
-    self.styleControl.hidden = dock;
+    self.titleLabel.hidden = YES;      // minimal: no words, no buttons on the panel
+    self.styleControl.hidden = YES;
     self.styleButton.hidden = YES;
-    self.closeButton.hidden = dock;
-    CGFloat headerHeight = dock ? 8 : 84;
-    self.table.rowHeight = elIconSize() + 10;
+    self.closeButton.hidden = YES;
+    self.emptyLabel.hidden = YES;
+    self.layer.borderWidth = 0.5;
+    self.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.18].CGColor;
+    CGFloat headerHeight = 10;
+    self.table.rowHeight = elIconSize() + elIconSpacing();
+    self.table.separatorStyle = UITableViewCellSeparatorStyleNone;
     self.titleLabel.frame = CGRectMake(18, 14, size.width - 70, 26);
     self.closeButton.frame = CGRectMake(size.width - 46, 12, 30, 30);
     self.styleButton.frame = CGRectMake(8, 10, 52, 28);
@@ -674,13 +705,16 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
     self.emptyLabel.frame = CGRectInset(body, 18, 18);
     UICollectionViewFlowLayout *layout =
         (UICollectionViewFlowLayout *)self.collection.collectionViewLayout;
+    layout.minimumLineSpacing = MAX(4, elIconSpacing() / 2);
     if (dock) {
-        layout.itemSize = CGSizeMake(size.width - 16, elIconSize() + 16);
+        layout.itemSize = CGSizeMake(size.width - 16,
+            elIconSize() + elIconSpacing() + (elShowAppNames() ? 34 : 0));
         layout.scrollDirection = UICollectionViewScrollDirectionVertical;
     } else {
         CGFloat columns = 4;
         CGFloat itemWidth = floor((size.width - 20 - (columns - 1) * 6) / columns);
-        layout.itemSize = CGSizeMake(itemWidth, elIconSize() + 38);
+        layout.itemSize = CGSizeMake(itemWidth,
+            elIconSize() + elIconSpacing() + (elShowAppNames() ? 34 : 0));
         layout.scrollDirection = UICollectionViewScrollDirectionVertical;
     }
     [layout invalidateLayout];
@@ -694,7 +728,10 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
         ? (NSInteger)[self.sections[section][@"apps"] count] : 0;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return section < (NSInteger)self.sections.count ? self.sections[section][@"title"] : nil;
+    return nil;   // minimal: no section words
+}
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
+    return 0.01;
 }
 - (NSArray<NSString *> *)sectionIndexTitlesForTableView:(UITableView *)tableView {
     NSMutableArray<NSString *> *titles = [NSMutableArray array];
@@ -702,7 +739,7 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
         NSString *title = section[@"title"];
         [titles addObject:title.length == 1 ? title : @"•"];
     }
-    return titles.count > 3 ? titles : nil;
+    (void)titles; return nil;   // no letter index
 }
 - (NSInteger)tableView:(UITableView *)tableView
     sectionForSectionIndexTitle:(NSString *)title atIndex:(NSInteger)index {
@@ -713,16 +750,15 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"app"] ?:
         [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"app"];
     cell.backgroundColor = [UIColor clearColor];
-    cell.textLabel.text = app.name;
+    cell.textLabel.text = elShowAppNames() ? app.name : nil;
     cell.textLabel.font = [UIFont systemFontOfSize:16];
-    cell.detailTextLabel.text = app.shortcutName ? @"Shortcut"
-        : elIsFavorite(app.bundleID) ? @"★ Favourite" : app.bundleID;
+    cell.detailTextLabel.text = nil;
     cell.detailTextLabel.textColor = [UIColor secondaryLabelColor];
     cell.detailTextLabel.font = [UIFont systemFontOfSize:11];
     cell.imageView.image = app.shortcutName
         ? [UIImage systemImageNamed:@"bolt.circle.fill"] : elIconForApp(app);
     cell.imageView.tintColor = elAccentColor();
-    cell.imageView.layer.cornerRadius = 9;
+    cell.imageView.layer.cornerRadius = elIconCorner(elIconSize());
     cell.imageView.layer.cornerCurve = kCACornerCurveContinuous;
     cell.imageView.clipsToBounds = YES;
     return cell;
@@ -798,7 +834,7 @@ static CGSize elPanelSize(CGSize screen, int style) {
     if (style == 1) {
         NSUInteger count = 0;
         for (NSDictionary *section in elSections(1)) count += [section[@"apps"] count];
-        CGFloat fit = count * (elIconSize() + 22) + 16;
+        CGFloat fit = count * (elIconSize() + elIconSpacing() + 8) + 16;
         return CGSizeMake(elIconSize() + 28, MIN(MAX(fit, elIconSize() + 40), height));
     }
     CGFloat width = MIN(elPanelWidth(), screen.width - 24);
