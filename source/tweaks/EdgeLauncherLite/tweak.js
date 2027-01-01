@@ -9,6 +9,7 @@ let win = null, pill = null, blurView = null, panel = null;
 let iconViews = [];        // {view, bundleId, rect}
 let panelOpen = false;
 let tracking = false, startX = 0, openedBySwipe = false, highlighted = null;
+let pillRect = [0,0,0,0], panelRect = [0,0,0,0];
 let screenW = device.width, screenH = device.height;
 
 function accentColor() {
@@ -51,6 +52,13 @@ function ensureWindow() {
     const b = screen.bounds();
     screenW = b[2]; screenH = b[3];
     win = makeView("UIWindow", [0, 0, screenW, screenH]);
+    // Attach to SpringBoard's window scene, or the window never shows.
+    try {
+      for (const w of views("UIWindow")) {
+        const scene = w.windowScene();
+        if (scene) { win.setWindowScene_(scene); break; }
+      }
+    } catch (e) { log("EdgeLauncherLite scene attach failed:", String(e)); }
     win.setWindowLevel_(1100);
     win.setBackgroundColor_(cls("UIColor").clearColor());
     const vc = cls("UIViewController").alloc().init();
@@ -93,7 +101,8 @@ function layout(open) {
   const eh = screenH * Number(pref("edgeHeight") || 36) / 100;
   const cy = screenH * Number(pref("edgePosition") || 45) / 100;
   const px = rightSide() ? screenW - ew : 0;
-  pill.setFrame_([px, cy - eh / 2, ew, eh]);
+  pillRect = [px, cy - eh / 2, ew, eh];
+  pill.setFrame_(pillRect);
   pill.setBackgroundColor_(accentColor());
   pill.setAlpha_(open ? 0 : Number(pref("edgeOpacity") || 100) / 100);
   // Panel sized to fit its icons, centred on the edge position.
@@ -104,7 +113,8 @@ function layout(open) {
   const ph = favs.length * size + (favs.length + 1) * spacing;
   const panelX = rightSide() ? screenW - pw - 10 : 10;
   const panelY = Math.max(40, Math.min(screenH - ph - 40, cy - ph / 2));
-  panel.setFrame_([panelX, panelY, pw, ph]);
+  panelRect = [panelX, panelY, pw, ph];
+  panel.setFrame_(panelRect);
   panel.setBackgroundColor_(accentColor());
   panel.setAlpha_(open ? 1 : 0);
   blurView.setAlpha_(open && pref("blur") ? 1 : 0);
@@ -124,14 +134,7 @@ function layout(open) {
     iconViews.push({ view: iv, bundleId,
                      rect: [panelX + 14, panelY + y, size, size] });
   });
-  // The window only takes touches where the pill/panel is: shrink it when closed.
-  if (open) {
-    win.setFrame_([0, 0, screenW, screenH]);
-  } else {
-    win.setFrame_([px, cy - eh / 2, ew, eh]);
-    // Shift subviews so they stay in place inside the small window.
-    pill.setFrame_([0, 0, ew, eh]);
-  }
+  win.setFrame_([0, 0, screenW, screenH]);
 }
 function setOpen(open) {
   panelOpen = open;
@@ -156,6 +159,18 @@ function setHighlight(item) {
     try { cls("UIImpactFeedbackGenerator").alloc().initWithStyle_(1).impactOccurred(); } catch (e) {}
   }
 }
+// The fullscreen window must only take touches on the pill (closed) or
+// anywhere (open, so tap-outside closes); everything else passes through.
+hook("UIWindow", "hitTest:withEvent:", (self, orig, point, event) => {
+  try {
+    if (!enabled || !win || String(self) !== String(win)) return orig(point, event);
+    if (panelOpen) return orig(point, event);
+    const x = point[0], y = point[1], pad = 6;
+    if (x >= pillRect[0] - pad && x <= pillRect[0] + pillRect[2] + pad &&
+        y >= pillRect[1] && y <= pillRect[1] + pillRect[3]) return orig(point, event);
+    return null;
+  } catch (e) { return orig(point, event); }
+});
 // All touch handling in one hook on our own window.
 hook("UIWindow", "sendEvent:", (self, orig, event) => {
   try {
