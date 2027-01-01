@@ -1,4 +1,6 @@
-# EdgeLauncher 0.4.0
+# EdgeLauncher
+
+Made by **Khaled** ([@khaledfatah9](https://x.com/khaledfatah9) on X).
 
 An original edge-swipe app launcher, written from scratch as a native tweak source for
 [jinsb](https://github.com/34306/jinsb). It is not a port of any existing tweak: no code, assets
