@@ -54,8 +54,23 @@ function place(l, x, y, w, h) {
   l.setTextAlignment_(alignValue());
 }
 function pad(n) { return (n < 10 ? "0" : "") + n; }
+let lockLogged = false;
+function isLocked() {
+  try {
+    const m = cls("SBLockScreenManager").sharedInstance();
+    if (m) return !!m.isUILocked();
+  } catch (e) {}
+  try {
+    const m2 = cls("SBAssistantController");
+  } catch (e) {}
+  if (!lockLogged) { lockLogged = true; log("LockStyle: lock manager not found, showing always"); }
+  return true;
+}
 function update() {
   if (!win) return;
+  const locked = isLocked();
+  win.setHidden_(locked ? 0 : 1);
+  if (!locked) { restore(); return; }
   const W = device.width, H = device.height;
   const size = Number(pref("clockSize") || 64);
   const x = W * Number(pref("posX") == null ? 8 : pref("posX")) / 100;
@@ -145,6 +160,6 @@ onSwitch((on) => {
   if (on) build();
   else { restore(); if (win) win.setHidden_(1); }
 });
-every(1, () => { if (win && !win.isHidden()) update(); });
+every(1, () => { if (win) update(); });
 build();
 log("LockStyle loaded (made by Khaled @khaledfatah9)");
