@@ -1,0 +1,17 @@
+{
+ "name": "Khaled's Tweaks",
+ "description": "Tweaks made by Khaled (@khaledfatah9).",
+ "packages": [
+  {
+   "id": "com.khaledfatah9.alarmcountdown",
+   "name": "Alarm Countdown",
+   "version": "1.0",
+   "author": "Khaled (@khaledfatah9)",
+   "description": "Shows how long is left until each alarm in the stock Clock app, with the next alarm on top. Made by Khaled (@khaledfatah9).",
+   "section": "Apps",
+   "app": "com.apple.mobiletimer",
+   "file": "packages/com.khaledfatah9.alarmcountdown-1.0.json",
+   "sha256": "eac509bc71f6d6067fe92070c7a811a00bb8e6969dacce9656064e233f8e8330"
+  }
+ ]
+}
