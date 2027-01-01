@@ -500,7 +500,7 @@ static void elRefreshPanel(void);
     self.nameLabel.text = app.name;
     self.nameLabel.hidden = dock;   // dock is icons only, like a floating strip
     self.starLabel.frame = CGRectMake(w - 20, 0, 18, 18);
-    self.starLabel.hidden = !elIsFavorite(app.bundleID);
+    self.starLabel.hidden = dock || !elIsFavorite(app.bundleID);
 }
 @end
 
@@ -775,9 +775,8 @@ static ELPanel *elEnsurePanel(void) {
     return elPanel;
 }
 static CGSize elPanelSize(CGSize screen, int style) {
-    if (elFullscreen()) {
-        return style == 1 ? CGSizeMake(124, screen.height)
-                          : CGSizeMake(screen.width, screen.height);
+    if (elFullscreen() && style != 1) {   // dock is always the compact strip
+        return CGSizeMake(screen.width, screen.height);
     }
     CGFloat height = screen.height * elPanelHeightPct();
     if (style == 1) {
