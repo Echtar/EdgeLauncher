@@ -1,0 +1,15 @@
+{
+  "id": "com.khaledfatah9.alarmcountdown",
+  "name": "Alarm Countdown",
+  "version": "1.0",
+  "author": "Khaled (@khaledfatah9)",
+  "section": "Apps",
+  "app": "com.apple.mobiletimer",
+  "description": "Shows how long is left until each alarm in the stock Clock app, with the next alarm on top. Made by Khaled (@khaledfatah9).",
+  "prefs": [
+    { "key": "showEach", "title": "Countdown under every alarm", "kind": "switch", "default": true },
+    { "key": "showNext", "title": "Next alarm banner on top", "kind": "switch", "default": true },
+    { "key": "color", "title": "Countdown colour", "kind": "choice", "default": "Orange", "options": ["Orange", "Blue", "Green", "White"] },
+    { "kind": "note", "title": "Open the Clock app, go to Alarms, and inject from the Apps tab. It lasts until Clock is closed." }
+  ]
+}
