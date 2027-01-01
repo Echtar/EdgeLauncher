@@ -1,4 +1,4 @@
-// EdgeLauncher 0.2.0 - an original edge-swipe app launcher, written from scratch for jinsb.
+// EdgeLauncher 0.3.0 - an original edge-swipe app launcher, written from scratch for jinsb.
 //
 // What it does: a slim indicator sits at the left or right edge of the screen, over any app.
 // Tap it, press it firmly, or swipe inward from it, and a panel slides in with your favourite
@@ -105,7 +105,19 @@ static BOOL elShowFavorites(void)  { return elPrefBool(@"showFavorites", YES); }
 static BOOL elShowRecents(void)    { return elPrefBool(@"showRecents", YES); }
 static BOOL elHaptics(void)        { return elPrefBool(@"haptics", YES); }
 static int  elTheme(void)          { return elPrefChoice(@"theme", 0, 3); }            // 0 system, 1 dark, 2 light
-static int  elAccent(void)         { return elPrefChoice(@"accent", 0, 5); }           // blue, purple, pink, orange, green
+static int  elAccent(void)         { return elPrefChoice(@"accent", 0, 7); }           // blue, purple, pink, orange, green, black, white
+static double elPanelWidth(void) {
+    double w = elPrefDouble(@"panelWidth", 290);
+    return w < 200 ? 290 : MIN(w, 400);
+}
+static double elPanelHeightPct(void) {
+    double h = elPrefDouble(@"panelHeight", 62);
+    return (h < 30 || h > 100 ? 62 : h) / 100.0;
+}
+static double elIconSize(void) {
+    double i = elPrefDouble(@"iconSize", 48);
+    return i < 32 ? 48 : MIN(i, 72);
+}
 static BOOL elFullscreen(void)     { return elPrefChoice(@"panelSize", 0, 2) == 1; }    // 0 small, 1 fullscreen
 static double elPanelOpacity(void) {
     double o = elPrefDouble(@"panelOpacity", 100);
@@ -121,6 +133,8 @@ static UIColor *elAccentColor(void) {
         case 2: return [UIColor systemPinkColor];
         case 3: return [UIColor systemOrangeColor];
         case 4: return [UIColor systemGreenColor];
+        case 5: return [UIColor blackColor];
+        case 6: return [UIColor whiteColor];
         default: return [UIColor systemBlueColor];
     }
 }
@@ -476,7 +490,7 @@ static void elRefreshPanel(void);
 }
 - (void)el_configureWithApp:(ELApp *)app dock:(BOOL)dock {
     CGFloat w = self.bounds.size.width;
-    CGFloat iconSize = dock ? 56 : 52;
+    CGFloat iconSize = elIconSize() + (dock ? 4 : 0);
     self.iconView.frame = CGRectMake((w - iconSize) / 2, 4, iconSize, iconSize);
     self.iconView.image = app.shortcutName
         ? [UIImage systemImageNamed:@"bolt.circle.fill"] : elIconForApp(app);
@@ -552,7 +566,7 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
 
     self.table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     self.table.backgroundColor = [UIColor clearColor];
-    self.table.rowHeight = 56;
+    self.table.rowHeight = 56;   // adjusted in el_layoutForSize
     self.table.dataSource = self;
     self.table.delegate = self;
     [self addSubview:self.table];
@@ -624,7 +638,8 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
     self.titleLabel.hidden = dock;
     self.styleControl.hidden = dock;
     self.styleButton.hidden = !dock;
-    CGFloat headerHeight = dock ? 44 : 96;
+    CGFloat headerHeight = dock ? 44 : 84;
+    self.table.rowHeight = elIconSize() + 10;
     self.titleLabel.frame = CGRectMake(18, 14, size.width - 70, 26);
     self.closeButton.frame = CGRectMake(size.width - 46, 12, 30, 30);
     self.styleButton.frame = CGRectMake(8, 10, 52, 28);
@@ -639,12 +654,12 @@ static ELApp *elAppAt(NSArray<NSDictionary *> *sections, NSIndexPath *indexPath)
     UICollectionViewFlowLayout *layout =
         (UICollectionViewFlowLayout *)self.collection.collectionViewLayout;
     if (dock) {
-        layout.itemSize = CGSizeMake(size.width - 20, 96);
+        layout.itemSize = CGSizeMake(size.width - 20, elIconSize() + 42);
         layout.scrollDirection = UICollectionViewScrollDirectionVertical;
     } else {
         CGFloat columns = 4;
         CGFloat itemWidth = floor((size.width - 20 - (columns - 1) * 6) / columns);
-        layout.itemSize = CGSizeMake(itemWidth, 92);
+        layout.itemSize = CGSizeMake(itemWidth, elIconSize() + 38);
         layout.scrollDirection = UICollectionViewScrollDirectionVertical;
     }
     [layout invalidateLayout];
@@ -758,16 +773,21 @@ static CGSize elPanelSize(CGSize screen, int style) {
         return style == 1 ? CGSizeMake(124, screen.height)
                           : CGSizeMake(screen.width, screen.height);
     }
-    if (style == 1) return CGSizeMake(104, MIN(screen.height - 40, 600));
-    CGFloat width = MIN(style == 2 ? 360 : 340, screen.width - 20);
-    return CGSizeMake(width, screen.height - 32);
+    CGFloat height = screen.height * elPanelHeightPct();
+    if (style == 1) return CGSizeMake(elIconSize() + 48, height);
+    CGFloat width = MIN(elPanelWidth(), screen.width - 24);
+    return CGSizeMake(width, height);
 }
 static CGRect elPanelFrame(CGSize screen, int style, BOOL shown) {
     CGSize size = elPanelSize(screen, style);
     CGFloat margin = elFullscreen() ? 0 : 10;
     CGFloat x = elSideIsLeft() ? margin : screen.width - margin - size.width;
     if (!shown) x = elSideIsLeft() ? -size.width - margin : screen.width + margin;
-    return CGRectMake(x, (screen.height - size.height) / 2, size.width, size.height);
+    CGFloat centerY = elFullscreen() ? screen.height / 2
+                                     : screen.height * elIndicatorPosition();
+    CGFloat y = MIN(MAX(centerY - size.height / 2, margin),
+                    MAX(margin, screen.height - margin - size.height));
+    return CGRectMake(x, y, size.width, size.height);
 }
 static void elLayoutPanelContent(void) {
     if (!elPanelContent) return;
