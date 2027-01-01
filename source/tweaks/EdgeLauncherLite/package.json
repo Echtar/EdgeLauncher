@@ -1,7 +1,7 @@
 {
   "id": "com.khaledfatah9.edgelauncherlite",
   "name": "EdgeLauncher Lite",
-  "version": "1.0",
+  "version": "1.1",
   "author": "Khaled (@khaledfatah9)",
   "section": "SpringBoard",
   "description": "Edge-swipe app launcher for the original jinsb app: tap or swipe in from the edge, slide onto an app, release to launch. Minimal dock strip, background blur, no words. Made by Khaled (@khaledfatah9). Full native version: github.com/Echtar/EdgeLauncher",
