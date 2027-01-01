@@ -1,4 +1,4 @@
-# EdgeLauncher 0.3.0
+# EdgeLauncher 0.4.0
 
 An original edge-swipe app launcher, written from scratch as a native tweak source for
 [jinsb](https://github.com/34306/jinsb). It is not a port of any existing tweak: no code, assets
@@ -16,7 +16,8 @@ any app from the screen edge, over any app — with its own implementation and a
 - Three panel styles, switchable in the panel itself or in settings:
   - **Classic** — Favourites, Recent (up to 5), Shortcuts, then every app grouped A–Z with a
     letter index down the side.
-  - **Dock** — a narrow column of favourites, recents and shortcuts.
+  - **Dock** (default) — a slim floating strip at the edge, icons only on a solid
+    accent-colour background, sized to fit your favourites, recents and shortcuts.
   - **Drawer** — an icon grid; scroll down through every app alphabetically.
 - **Favourites** for faster launching: swipe a row in Classic, or long-press an icon in
   Dock/Drawer, to star or unstar. **Recents** are the last apps launched from here.
