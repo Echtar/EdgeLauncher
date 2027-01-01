@@ -1,7 +1,7 @@
         @"EdgeLauncher": @[
             SW(@"enabled", @"Show the edge indicator", YES),
             CH(@"side", @"Edge", @"Right", @"Right", @"Left"),
-            CH(@"style", @"Panel style", @"Classic", @"Classic", @"Dock", @"Drawer"),
+            CH(@"style", @"Panel style", @"Dock", @"Classic", @"Dock", @"Drawer"),
             CH(@"theme", @"Theme", @"System", @"System", @"Dark", @"Light"),
             CH(@"accent", @"Accent colour", @"Blue", @"Blue", @"Purple", @"Pink", @"Orange", @"Green", @"Black", @"White"),
             CH(@"panelSize", @"Panel size", @"Small", @"Small", @"Fullscreen"),
