@@ -123,6 +123,21 @@ static double elPanelOpacity(void) {
     double o = elPrefDouble(@"panelOpacity", 100);
     return (o < 40 ? 100 : MIN(o, 100)) / 100.0;
 }
+static BOOL elBackgroundBlur(void) { return elPrefBool(@"backgroundBlur", YES); }
+static double elBlurAmount(void) {          // 0-1, how strong the blur looks
+    double b = elPrefDouble(@"blurAmount", 70);
+    return (b < 0 ? 70 : MIN(b, 100)) / 100.0;
+}
+static double elBackgroundDim(void) {       // 0-1 darkening over the blur
+    double d = elPrefDouble(@"backgroundDim", 15);
+    return (d < 0 ? 15 : MIN(d, 80)) / 100.0;
+}
+static UIBlurEffect *elBlurEffect(void) {
+    UIBlurEffectStyle style = elTheme() == 1 ? UIBlurEffectStyleSystemThinMaterialDark
+        : elTheme() == 2 ? UIBlurEffectStyleSystemThinMaterialLight
+        : UIBlurEffectStyleSystemThinMaterial;
+    return [UIBlurEffect effectWithStyle:style];
+}
 static double elCornerRadius(void) {
     double r = elPrefDouble(@"cornerRadius", 24);
     return r < 0 ? 24 : MIN(r, 40);
@@ -763,6 +778,7 @@ static UIView *elIndicatorPill;
 static UIWindow *elPanelWindow;
 static UIView *elPanelContent;              // full-screen, rotated with the interface
 static UIView *elDimView;
+static UIVisualEffectView *elBlurView;   // full-screen blur behind the panel
 static CGSize elScreenSize;
 static long elScreenOrientation = 1;
 static unsigned elPanelTurn;                // invalidates watchers of an earlier opening
@@ -810,6 +826,7 @@ static void elLayoutPanelContent(void) {
     elPanelContent.center = CGPointMake(fixed.width / 2, fixed.height / 2);
     elPanelContent.transform = CGAffineTransformMakeRotation(elAngle(orientation));
     elDimView.frame = CGRectMake(0, 0, screen.width, screen.height);
+    elBlurView.frame = elDimView.frame;
     int style = elCurrentStyle();
     [elEnsurePanel() el_layoutForSize:elPanelSize(screen, style) style:style];
     elPanel.frame = elPanelFrame(screen, style, elPanelOpen);
@@ -834,7 +851,7 @@ static void elClosePanel(void) {
         CGRect frame = elPanelFrame(elScreenSize, elCurrentStyle(), NO);
         UIWindow *window = elPanelWindow;
         [UIView animateWithDuration:0.25
-                         animations:^{ elPanel.frame = frame; elDimView.alpha = 0; }
+                         animations:^{ elPanel.frame = frame; elDimView.alpha = 0; elBlurView.alpha = 0; }
                          completion:^(BOOL finished) {
                              if (!elPanelOpen) window.hidden = YES;
                          }];
@@ -889,6 +906,10 @@ static void elShowPanel(void) {
             elPanelContent = [[UIView alloc] initWithFrame:CGRectZero];
             elPanelContent.backgroundColor = [UIColor clearColor];
             [elPanelWindow addSubview:elPanelContent];
+            elBlurView = [[UIVisualEffectView alloc] initWithEffect:elBlurEffect()];
+            elBlurView.alpha = 0;
+            elBlurView.userInteractionEnabled = NO;
+            [elPanelContent addSubview:elBlurView];
             elDimView = [[UIView alloc] initWithFrame:CGRectZero];
             elDimView.backgroundColor = [UIColor blackColor];
             elDimView.alpha = 0;
@@ -911,6 +932,8 @@ static void elShowPanel(void) {
         // Start off the edge, then slide in.
         panel.frame = elPanelFrame(elScreenSize, elCurrentStyle(), NO);
         elDimView.alpha = 0;
+        elBlurView.effect = elBlurEffect();   // follow theme changes
+        elBlurView.alpha = 0;
         elPanelWindow.hidden = NO;
         if (!elKeepIndicatorForPan) elIndicatorWindow.hidden = YES;
         elHaptic();
@@ -920,7 +943,8 @@ static void elShowPanel(void) {
              usingSpringWithDamping:0.88
               initialSpringVelocity:0
                             options:0
-                         animations:^{ panel.frame = shown; elDimView.alpha = elCurrentStyle() == 1 ? 0.10 : 0.28; }
+                         animations:^{ panel.frame = shown; elDimView.alpha = elBackgroundDim();
+                                 elBlurView.alpha = elBackgroundBlur() ? elBlurAmount() : 0; }
                          completion:nil];
         NSLog(@"[EdgeLauncher] panel open: style %d, screen %.0fx%.0f, orientation %ld, %lu sections",
               elCurrentStyle(), elScreenSize.width, elScreenSize.height, elScreenOrientation,
