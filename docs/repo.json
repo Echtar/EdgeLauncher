@@ -176,9 +176,9 @@
   {
    "id": "com.khaledfatah9.lockstyle",
    "name": "LockStyle",
-   "version": "1.1",
+   "version": "2.0",
    "author": "Khaled (@khaledfatah9)",
-   "description": "Minimal lock screen clock like the reference: thin left-aligned time, weather line above, date line below. Adjust font, size, position, colour and widgets. Made by Khaled (@khaledfatah9).",
+   "description": "Restyles the real lock screen clock and date in place: thin font, left-aligned, movable position, colour and size. No overlay. Made by Khaled (@khaledfatah9).",
    "section": "SpringBoard",
    "prefs": [
     {
@@ -249,50 +249,8 @@
      ]
     },
     {
-     "key": "hour24",
-     "title": "24-hour clock",
-     "kind": "switch",
-     "default": true
-    },
-    {
-     "key": "showSeconds",
-     "title": "Show seconds",
-     "kind": "switch",
-     "default": false
-    },
-    {
-     "key": "showWeather",
-     "title": "Weather widget (above clock)",
-     "kind": "switch",
-     "default": true
-    },
-    {
-     "key": "weatherText",
-     "title": "Weather text",
-     "kind": "text",
-     "default": "☁️ 4°"
-    },
-    {
      "key": "showDate",
      "title": "Date line (below clock)",
-     "kind": "switch",
-     "default": true
-    },
-    {
-     "key": "customText",
-     "title": "Custom line (below date, empty = off)",
-     "kind": "text",
-     "default": ""
-    },
-    {
-     "key": "showBattery",
-     "title": "Battery widget",
-     "kind": "switch",
-     "default": false
-    },
-    {
-     "key": "hideStock",
-     "title": "Hide stock clock/date",
      "kind": "switch",
      "default": true
     },
@@ -303,7 +261,7 @@
      "default": true
     }
    ],
-   "script": "// LockStyle — minimal lock screen clock, made by Khaled (@khaledfatah9)\nlet win = null, weatherL = null, clockL = null, dateL = null, customL = null, batteryL = null;\nconst hidden = new Map();\n\nfunction color() {\n  const c = cls(\"UIColor\");\n  switch (String(pref(\"color\") || \"White\")) {\n    case \"Black\": return c.blackColor();\n    case \"Yellow\": return c.systemYellowColor();\n    case \"Orange\": return c.systemOrangeColor();\n    case \"Pink\": return c.systemPinkColor();\n    case \"Blue\": return c.systemBlueColor();\n    case \"Green\": return c.systemGreenColor();\n    default: return c.whiteColor();\n  }\n}\nfunction font(size) {\n  const f = cls(\"UIFont\");\n  switch (String(pref(\"font\") || \"Thin\")) {\n    case \"Light\": return f.systemFontOfSize_weight_(size, -0.4);\n    case \"Regular\": return f.systemFontOfSize_weight_(size, 0);\n    case \"Bold\": return f.systemFontOfSize_weight_(size, 0.4);\n    case \"Rounded\": {\n      const d = f.systemFontOfSize_weight_(size, -0.4).fontDescriptor().fontDescriptorWithDesign_(\"rounded\");\n      return d ? f.fontWithDescriptor_size_(d, size) : f.systemFontOfSize_weight_(size, -0.4);\n    }\n    case \"Serif\": {\n      const d = f.systemFontOfSize_weight_(size, -0.4).fontDescriptor().fontDescriptorWithDesign_(\"serif\");\n      return d ? f.fontWithDescriptor_size_(d, size) : f.systemFontOfSize_weight_(size, -0.4);\n    }\n    default: return f.systemFontOfSize_weight_(size, -0.8); // Thin\n  }\n}\nfunction label(size) {\n  const l = cls(\"UILabel\").alloc().init();\n  l.setTextColor_(color());\n  l.setFont_(font(size));\n  if (pref(\"shadow\")) {\n    l.layer().setShadowColor_(cls(\"UIColor\").blackColor().CGColor());\n    l.layer().setShadowOpacity_(0.35);\n    l.layer().setShadowRadius_(4);\n    l.layer().setShadowOffset_([0, 1]);\n    l.layer().setMasksToBounds_(false);\n  }\n  win.addSubview_(l);\n  return l;\n}\nfunction alignValue() {\n  const a = String(pref(\"align\") || \"Left\");\n  return a === \"Center\" ? 1 : a === \"Right\" ? 2 : 0;\n}\nfunction place(l, x, y, w, h) {\n  l.setFrame_([x, y, w, h]);\n  l.setTextAlignment_(alignValue());\n}\nfunction pad(n) { return (n < 10 ? \"0\" : \"\") + n; }\nlet lockLogged = false;\nfunction isLocked() {\n  try {\n    const m = cls(\"SBLockScreenManager\").sharedInstance();\n    if (m) return !!m.isUILocked();\n  } catch (e) {}\n  try {\n    const m2 = cls(\"SBAssistantController\");\n  } catch (e) {}\n  if (!lockLogged) { lockLogged = true; log(\"LockStyle: lock manager not found, showing always\"); }\n  return true;\n}\nfunction update() {\n  if (!win) return;\n  const locked = isLocked();\n  win.setHidden_(locked ? 0 : 1);\n  if (!locked) { restore(); return; }\n  const W = device.width, H = device.height;\n  const size = Number(pref(\"clockSize\") || 64);\n  const x = W * Number(pref(\"posX\") == null ? 8 : pref(\"posX\")) / 100;\n  const y = H * Number(pref(\"posY\") == null ? 14 : pref(\"posY\")) / 100;\n  const w = W - x - 16;\n  const now = new Date();\n  let h = now.getHours();\n  if (!pref(\"hour24\")) { h = h % 12; if (h === 0) h = 12; }\n  let t = pad(h) + \":\" + pad(now.getMinutes());\n  if (pref(\"showSeconds\")) t += \":\" + pad(now.getSeconds());\n  clockL.setText_(t);\n  clockL.setFont_(font(size));\n  clockL.setTextColor_(color());\n  place(clockL, x, y, w, size * 1.25);\n  const days = [\"Sun\",\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\",\"Sat\"];\n  const months = [\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\",\"Jul\",\"Aug\",\"Sep\",\"Oct\",\"Nov\",\"Dec\"];\n  dateL.setText_(\"• \" + days[now.getDay()] + \" \" + pad(now.getDate()) + \".\" + pad(now.getMonth() + 1) + \".\");\n  dateL.setHidden_(pref(\"showDate\") ? 0 : 1);\n  place(dateL, x + 2, y + size * 1.22, w, 24);\n  weatherL.setText_(String(pref(\"weatherText\") || \"\"));\n  weatherL.setHidden_(pref(\"showWeather\") ? 0 : 1);\n  place(weatherL, x + 2, y - 30, w, 26);\n  const ct = String(pref(\"customText\") || \"\");\n  customL.setText_(ct);\n  customL.setHidden_(ct ? 0 : 1);\n  place(customL, x + 2, y + size * 1.22 + 26, w, 24);\n  if (pref(\"showBattery\")) {\n    try {\n      const d = cls(\"UIDevice\").currentDevice();\n      d.setBatteryMonitoringEnabled_(1);\n      const lvl = Math.round(d.batteryLevel() * 100);\n      batteryL.setText_(\"🔋 \" + (lvl >= 0 ? lvl + \"%\" : \"\"));\n    } catch (e) { batteryL.setText_(\"\"); }\n    batteryL.setHidden_(0);\n  } else batteryL.setHidden_(1);\n  place(batteryL, x + 2, y - 58, w, 26);\n  hideStock();\n}\nfunction hideStock() {\n  if (!pref(\"hideStock\")) { restore(); return; }\n  try {\n    for (const l of views(\"UILabel\")) {\n      if (l === clockL || l === dateL || l === weatherL || l === customL || l === batteryL) continue;\n      let txt = \"\";\n      try { txt = String(l.text() || \"\"); } catch (e) {}\n      const isTime = /^\\d{1,2}:\\d{2}$/.test(txt.trim());\n      const isDate = /(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)/.test(txt) && txt.length < 40;\n      if (isTime || isDate) {\n        const key = String(l);\n        if (!hidden.has(key)) hidden.set(key, l.alpha());\n        l.setAlpha_(0);\n      }\n    }\n  } catch (e) {}\n}\nfunction restore() {\n  try {\n    for (const l of views(\"UILabel\")) {\n      const key = String(l);\n      if (hidden.has(key)) l.setAlpha_(hidden.get(key));\n    }\n  } catch (e) {}\n  hidden.clear();\n}\nfunction build() {\n  if (win) { update(); return; }\n  win = cls(\"UIWindow\").alloc().initWithFrame_([0, 0, device.width, device.height]);\n  try {\n    const scenes = views(\"UIWindow\");\n    if (scenes.length && scenes[0].windowScene()) win.setWindowScene_(scenes[0].windowScene());\n  } catch (e) { log(\"LockStyle scene attach failed: \" + e); }\n  win.setWindowLevel_(1050);\n  win.setBackgroundColor_(cls(\"UIColor\").clearColor());\n  win.setUserInteractionEnabled_(0);\n  weatherL = label(18); clockL = label(64); dateL = label(16); customL = label(16); batteryL = label(16);\n  win.setHidden_(0);\n  whenGone(win, \"setHidden:\", 1);\n  update();\n  log(\"LockStyle window ready (made by Khaled @khaledfatah9)\");\n}\nhook(\"UIWindow\", \"hitTest:withEvent:\", (self, orig, point, event) => {\n  if (win && String(self) === String(win)) return null;\n  return orig(point, event);\n});\nonPrefs(() => { if (win) { weatherL.setTextColor_(color()); dateL.setTextColor_(color()); customL.setTextColor_(color()); batteryL.setTextColor_(color()); update(); } });\nonSwitch((on) => {\n  if (on) build();\n  else { restore(); if (win) win.setHidden_(1); }\n});\nevery(1, () => { if (win) update(); });\nbuild();\nlog(\"LockStyle loaded (made by Khaled @khaledfatah9)\");\n",
+   "script": "// LockStyle — restyles the REAL lock screen clock/date in place. Made by Khaled (@khaledfatah9)\n// No overlay window: finds SpringBoard's own lock screen labels and moves/restyles them.\nlet logged = false;\nconst originals = new Map();\n\nfunction color() {\n  const c = cls(\"UIColor\");\n  switch (String(pref(\"color\") || \"White\")) {\n    case \"Black\": return c.blackColor();\n    case \"Yellow\": return c.systemYellowColor();\n    case \"Orange\": return c.systemOrangeColor();\n    case \"Pink\": return c.systemPinkColor();\n    case \"Blue\": return c.systemBlueColor();\n    case \"Green\": return c.systemGreenColor();\n    default: return c.whiteColor();\n  }\n}\nfunction font(size) {\n  const f = cls(\"UIFont\");\n  const name = String(pref(\"font\") || \"Thin\");\n  if (name === \"Rounded\" || name === \"Serif\") {\n    try {\n      const d = f.systemFontOfSize_weight_(size, -0.4).fontDescriptor()\n        .fontDescriptorWithDesign_(name === \"Rounded\" ? \"rounded\" : \"serif\");\n      if (d) return f.fontWithDescriptor_size_(d, size);\n    } catch (e) {}\n  }\n  const w = name === \"Thin\" ? -0.8 : name === \"Light\" ? -0.4 : name === \"Bold\" ? 0.4 : 0;\n  return f.systemFontOfSize_weight_(size, w);\n}\nfunction remember(l) {\n  const k = String(l);\n  if (!originals.has(k)) {\n    try { originals.set(k, { frame: l.frame(), font: l.font(), color: l.textColor(), align: l.textAlignment() }); } catch (e) {}\n  }\n}\nfunction restore() {\n  try {\n    for (const l of views(\"UILabel\")) {\n      const o = originals.get(String(l));\n      if (o) { l.setFrame_(o.frame); l.setFont_(o.font); l.setTextColor_(o.color); l.setTextAlignment_(o.align); }\n    }\n  } catch (e) {}\n  originals.clear();\n}\nfunction apply() {\n  const W = device.width, H = device.height;\n  const size = Number(pref(\"clockSize\") || 64);\n  const x = W * Number(pref(\"posX\") == null ? 8 : pref(\"posX\")) / 100;\n  const y = H * Number(pref(\"posY\") == null ? 14 : pref(\"posY\")) / 100;\n  const alignName = String(pref(\"align\") || \"Left\");\n  const align = alignName === \"Center\" ? 1 : alignName === \"Right\" ? 2 : 0;\n  let timeLabel = null, dateLabel = null;\n  const seen = [];\n  try {\n    for (const l of views(\"UILabel\")) {\n      let txt = \"\", fs = 0;\n      try { txt = String(l.text() || \"\").trim(); fs = l.font().pointSize(); } catch (e) {}\n      if (!txt) continue;\n      if (fs >= 28) seen.push(txt + \" @\" + Math.round(fs));\n      if (/^\\d{1,2}:\\d{2}$/.test(txt) && fs >= 28) timeLabel = l;\n      else if (/(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/.test(txt) && txt.length < 40 && fs >= 12) dateLabel = l;\n    }\n  } catch (e) { log(\"LockStyle scan failed: \" + e); }\n  if (!logged) { logged = true; log(\"LockStyle big labels: \" + seen.join(\" | \")); }\n  if (timeLabel) {\n    remember(timeLabel);\n    // move in its superview's coordinates: use window coords via convertRect if available\n    try {\n      const sup = timeLabel.superview();\n      const target = [x, y, W - x - 16, size * 1.3];\n      const local = sup ? sup.convertRect_fromView_(target, null) : target;\n      timeLabel.setFrame_(local);\n    } catch (e) { timeLabel.setFrame_([x, y, W - x - 16, size * 1.3]); }\n    timeLabel.setFont_(font(size));\n    timeLabel.setTextColor_(color());\n    timeLabel.setTextAlignment_(align);\n    if (pref(\"shadow\")) {\n      timeLabel.layer().setShadowColor_(cls(\"UIColor\").blackColor().CGColor());\n      timeLabel.layer().setShadowOpacity_(0.35);\n      timeLabel.layer().setShadowRadius_(4);\n      timeLabel.layer().setShadowOffset_([0, 1]);\n      timeLabel.layer().setMasksToBounds_(false);\n    }\n  }\n  if (dateLabel && pref(\"showDate\")) {\n    remember(dateLabel);\n    try {\n      const sup = dateLabel.superview();\n      const target = [x + 2, y + size * 1.28, W - x - 16, 26];\n      const local = sup ? sup.convertRect_fromView_(target, null) : target;\n      dateLabel.setFrame_(local);\n    } catch (e) {}\n    dateLabel.setFont_(font(16));\n    dateLabel.setTextColor_(color());\n    dateLabel.setTextAlignment_(align);\n  }\n}\nonPrefs(() => apply());\nonSwitch((on) => { if (on) apply(); else restore(); });\nevery(1, () => apply());\napply();\nlog(\"LockStyle loaded — restyling stock lock screen (made by Khaled @khaledfatah9)\");\n",
    "iconData": "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAIAAABMXPacAAADaElEQVR42u2dTUsbQRiA3yx7EIWVqInXBgr9GUVaPUj9aIQSlYKChSL4gb+hRTxaSGhR66FBPGioBQWbevCi7cFqe2sj6MWCiXoQLZ60hwUJpZvE3c3uND7PSSYzm+R95p13ZyJsoLraEPAPjRAgAAHgH7rrV6yqqq7skF1c/FZOQMUH3erLOpehE3rnX9+JBp3Q+6tBJ/T+atCIvr/3IBrR99eBTuj9XY40ou9vKmhE318HHEX4jMb09zcJNKLvrwON6PvrgBqgZA1g+nuWBGSAehnA9PcyCcgAxTKA6e9xEjj9Rex45a75R33rLsG1QeCvf8wqPQOuQ58PGkoh/5SUGqBSDXA4/Qu0g1WcyQAld8KgugCrYksRJgP+59tQG7sw9gEO70SdCgCHAliCqAEIsEdvb/fy8tL6+qempvtmS22tEY9P7u//zO9mGEYyObuy8iGZnDUMw2osAm5GQ0N9LPakre3xwMDz8fEXZuPc3Ludne9XV1f5PcfGRjY2Pre2tm9ufhkdHbIai4CbEQwGp6ffXl5eHhz8CgaDZmN//7OpqZnrPgsL8yLS3PwglVoSkVTqfUvLQ6uxtxabx9GZzG4msysi7e2PVlc/mo3ZbDa/T1/fgIiEQiGz/fAwGwqFrMYiwA6RyJ2hocGOjq5/vnp2dmZ7LEtQcWpqamZm3gwPjx0dHRfolsvlwuGwiDQ2hnO53I3GIsB6Ax0IJBKv4vHXW1tfCxgSkXR6LRrtEJFotDOdXitxLEcRRejpiU1MvNze/iYi5+fn3d1Pr1/a2/sRidwTkcXF+a6umGEYicRkXV39ycnx4ODI6elpgbEcRXAUwVEENQAQgABAAAIAAQgABCAAEIAAQAACAAEIAAQgABCAAEAAAgABCAAEIAAQgABAAAIAAQgABCAAEIAAQAACAAEIAAQgABCAAEAAAgABCAAEIAAQgABAAAIAAQgABKgkIP8hk1A+eJgnSxAgQFEBlAEvCwAZoOQSRBJ4Nv3JAFWLMEngzfQnAxS+DSUJPJj+RTIAB+WOfvElCAdljT41QOEaQBJ4MP1LzQAclCn6UvrTVM1r8ag9F0NvpwaQCq5HSSvr1Ym+a0sQy1GZpqbu8P3Q4HBV0F1571urwfmCrLv+OSpehrtVUFf887ETBgRUNH8AHuVHfvv1MsIAAAAASUVORK5CYII="
   }
  ]
