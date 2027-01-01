@@ -504,6 +504,9 @@ static void elRefreshPanel(void);
 
 static ELPanel *elPanel;
 static BOOL elPanelOpen;
+static ELApp *elTrackingApp;                // app under the finger during a swipe-in
+static BOOL elPanOpenedPanel;
+static BOOL elKeepIndicatorForPan;          // swipe-to-select needs the gesture to keep tracking
 static CFAbsoluteTime elLastStarAt;         // a long press that starred must not also launch
 static int elPanelStyleOverride = -1;       // chosen in the panel itself; -1 = follow settings
 
@@ -1075,9 +1078,6 @@ static NSString *elIndicatorSignature(UIWindowScene *scene, CGSize size, long or
             elAccent()];
 }
 static NSString *elPlacedSignature;
-static ELApp *elTrackingApp;                // app under the finger during a swipe-in
-static BOOL elPanOpenedPanel;
-static BOOL elKeepIndicatorForPan;          // swipe-to-select needs the gesture to keep tracking
 
 static void elPlaceIndicator(void) {
     @try {
